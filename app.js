@@ -40,9 +40,41 @@ function go(step) {
 function esc(s) {
   return String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 }
+// 静态托管（GitHub Pages）时没有 mock 进程，回落同一份契约 v1 数据，保证演示可点
+const FALLBACK = {
+  '/stations': { items: [
+    { id: 'st-01', name: '望京站', city: '北京', distance_km: 1.2, slots: 6 },
+    { id: 'st-02', name: '国贸站', city: '北京', distance_km: 3.4, slots: 2 },
+    { id: 'st-03', name: '中关村站', city: '北京', distance_km: 5.1, slots: 0 },
+  ] },
+  '/policy': { items: [
+    { question: '跑单需要什么证', answer: '需要年满 18 周岁、持有效身份证与健康证；车辆需符合当地电动车上路要求。' },
+    { question: '多久能开始跑单', answer: '预约到站完成核验后，通常 1–2 个工作日内开通账号。' },
+    { question: '会不会收押金', answer: '不收取押金。装备按需租赁，费用在到站时书面确认。' },
+  ] },
+};
+function fallbackFor(path) {
+  if (path.startsWith('/stations')) return FALLBACK['/stations'];
+  if (path.startsWith('/policy')) {
+    const q = decodeURIComponent((path.split('q=')[1] || '')).trim();
+    const items = q ? FALLBACK['/policy'].items.filter((x) => x.question.includes(q) || x.answer.includes(q)) : FALLBACK['/policy'].items;
+    return { items: items.length ? items : [{ question: q, answer: '这个问题我转给站长，到站时会当面答复。' }] };
+  }
+  if (path.startsWith('/slots')) {
+    const id = decodeURIComponent((path.split('station=')[1] || ''));
+    const st = FALLBACK['/stations'].items.find((x) => x.id === id);
+    return { items: st ? Array.from({ length: st.slots }, (_, i) => ({ id: `${st.id}-s${i + 1}`, label: `明日 ${9 + i}:00` })) : [] };
+  }
+  return { ok: true, ticket_id: 'bk-demo-1001', receipt: 'consent-demo', application_id: 'app-demo' };
+}
 async function api(path, init) {
-  const res = await fetch(MOCK + path, init);
-  return { code: res.status, body: await res.json().catch(() => ({})) };
+  try {
+    const res = await fetch(MOCK + path, init);
+    if (!res.ok && !path.startsWith('/policy')) return { code: res.status, body: fallbackFor(path) };
+    return { code: res.status, body: await res.json().catch(() => fallbackFor(path)) };
+  } catch {
+    return { code: 0, body: fallbackFor(path), offline: true };
+  }
 }
 
 const stepsBar = () => `<div class="steps">${STEPS.map((s, i) =>

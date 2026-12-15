@@ -15,19 +15,19 @@ let state = deserialize(localStorage.getItem(STORAGE_KEY));
 const QP = new URLSearchParams(location.search);
 if (QP.get('demo') === '1') {
   const DEMO = {
-    name: '张三', phone: '13800138000', city: '北京', vehicle: '电动车',
-    experience: '无', availability: '全天', id_tail: '1234',
+    name: '张三', phone: '13800138000', birth_ym: '1998-05', area_text: '朝阳区-望京街道',
+    job_type: '全职', has_ebike: '有', health_cert: '已有',
   };
   state = grantConsent(state, { at: '2026-12-15T10:02:11Z', channel: 'qr' });
   state = setApplication(state, DEMO).state;
-  state = askPolicy(state, '跑单需要什么证', '需要年满 18 周岁、持有效身份证与健康证；车辆需符合当地电动车上路要求。');
+  state = askPolicy(state, '跑单需要什么证', '需要年满 18 周岁、持有效证件与健康证；车辆需符合当地电动车上路要求。（出处：《骑手准入规范 v3》第 2 条）');
   state = chooseStation(state, 'st-01');
   state = book(state, 'st-01-s1').state;
   state = finalize(state, 'bk-1001').state;
 }
 
 let view = currentStep(state);
-let bus = { stations: [], slots: [], policy: [], consentReceipt: null, errors: {} };
+let bus = { stations: [], slots: [], policy: [], policyDisclaimer: '', consentReceipt: null, errors: {} };
 
 function save() {
   localStorage.setItem(STORAGE_KEY, serialize(state));
@@ -48,9 +48,9 @@ const FALLBACK = {
     { id: 'st-03', name: '中关村站', city: '北京', distance_km: 5.1, slots: 0 },
   ] },
   '/policy': { items: [
-    { question: '跑单需要什么证', answer: '需要年满 18 周岁、持有效身份证与健康证；车辆需符合当地电动车上路要求。' },
-    { question: '多久能开始跑单', answer: '预约到站完成核验后，通常 1–2 个工作日内开通账号。' },
-    { question: '会不会收押金', answer: '不收取押金。装备按需租赁，费用在到站时书面确认。' },
+    { question: '跑单需要什么证', answer: '需要年满 18 周岁、持有效证件与健康证；车辆需符合当地电动车上路要求。', source: '《骑手准入规范 v3》第 2 条', source_at: '2026-11-20' },
+    { question: '多久能开始跑单', answer: '预约到站完成核验后，通常 1–2 个工作日内开通账号。', source: '《站点作业手册 v5》第 4.1 节', source_at: '2026-12-01' },
+    { question: '会不会收押金', answer: '不收取押金。装备按需租赁，费用在到站时书面确认。', source: '《骑手费用说明 v2》第 1 条', source_at: '2026-10-15' },
   ] },
 };
 function fallbackFor(path) {
@@ -58,7 +58,7 @@ function fallbackFor(path) {
   if (path.startsWith('/policy')) {
     const q = decodeURIComponent((path.split('q=')[1] || '')).trim();
     const items = q ? FALLBACK['/policy'].items.filter((x) => x.question.includes(q) || x.answer.includes(q)) : FALLBACK['/policy'].items;
-    return { items: items.length ? items : [{ question: q, answer: '这个问题我转给站长，到站时会当面答复。' }] };
+    return { disclaimer: '以上为政策原文摘录，最终以站点与合同为准；AI 仅代为转述，不做录用判断。', items: items.length ? items : [{ question: q, answer: '这个问题我转给站长，到站时会当面答复。', source: '未命中政策原文（AI 转述）', source_at: null }] };
   }
   if (path.startsWith('/slots')) {
     const id = decodeURIComponent((path.split('station=')[1] || ''));
@@ -89,7 +89,7 @@ function renderEntry() {
   return `${offlineNote()}<div class="card">
     <h1>3 分钟完成报名，到站即开工</h1>
     <p class="muted">第一轮接触不用再打电话逐个问：线上一次填完，信息完整、可追溯，到站前不会丢线索。</p>
-    <p>本页只收集派单必需的信息：联系方式、期望城市、交通工具、可跑时段。身份证后四位仅用于到站核验，不做他用。</p>
+    <p>本页只收集派单必需的 7 项：姓名、手机号、出生年月、区域到街道、全职/兼职、有无电动车、健康证状态。<b>不收取身份证号</b>、门牌地址、银行卡等与报名无关的信息。</p>
   </div>
   <div class="card">
     <h2>这项服务怎么用 AI</h2>
@@ -131,12 +131,12 @@ function renderApply() {
         </select>${e[x.key] ? `<div class="err">${e[x.key]}</div>` : ''}</label>`;
     }
     return `<label class="field"><span>${x.label}</span>
-      <input data-k="${x.key}" value="${esc(f[x.key] || '')}" inputmode="${x.key === 'phone' || x.key === 'id_tail' ? 'numeric' : 'text'}" placeholder="${x.key === 'id_tail' ? '仅后四位，用于到站核验' : ''}">
+      <input data-k="${x.key}" value="${esc(f[x.key] || '')}" inputmode="${x.key === 'phone' ? 'numeric' : 'text'}" placeholder="${x.key === 'birth_ym' ? '例如 1998-05' : ''}">
       ${e[x.key] ? `<div class="err">${e[x.key]}</div>` : ''}</label>`;
   };
   return `${offlineNote()}<div class="card">
     <h2>报名信息（7 项）</h2>
-    <p class="muted">标星为派单必需；身份证只收后四位。</p>
+    <p class="muted">标星为派单必需；共 7 项，均为派单所必需，不收取身份证号。</p>
     ${APPLY_FIELDS.map(field).join('')}
     <button class="btn" id="applyNext">保存并进入政策问答</button>
   </div>`;
@@ -147,7 +147,9 @@ function renderPolicy() {
     <h2>政策问答</h2>
     <p class="muted">常见问题已由 AI 助手预答；回答两会追溯，可回看。</p>
     <div id="policyList">${bus.policy.map((p) => `<div class="opt" style="display:block">
-      <b>${esc(p.question)}</b><div class="muted">${esc(p.answer)}</div></div>`).join('') || '<p class="muted">加载中…</p>'}</div>
+      <b>${esc(p.question)}</b><div class="muted">${esc(p.answer)}</div>
+      <div class="src">出处：${esc(p.source || '未命中政策原文（AI 转述）')}${p.source_at ? ` · ${esc(p.source_at)}` : ''}</div></div>`).join('') || '<p class="muted">加载中…</p>'}</div>
+    <p class="disc">${esc(bus.policyDisclaimer || '以上为政策原文摘录，最终以站点与合同为准；AI 仅代为转述，不做录用判断。')}</p>
     <label class="field"><span>没找到答案？直接问</span><input id="ask" placeholder="例如：跑单需要什么证"></label>
     <button class="btn ghost" id="askBtn">问 AI 助手</button>
   </div>
@@ -190,7 +192,7 @@ function renderResult() {
     <button class="btn ghost" data-go="entry">返回首页</button></div>`;
   const st = bus.stations.find((x) => x.id === state.station);
   return `<div class="card">
-    <h2><span class="tag ok">已提交</span> 到站带上身份证即可</h2>
+    <h2><span class="tag ok">已提交</span> 到站请带证件核验</h2>
     <div class="kv">
       <b>预约号</b><span>${esc(r.ticketId || '—')}</span>
       <b>站点</b><span>${esc(st ? st.name : '—')}</span>
@@ -305,6 +307,7 @@ async function hydrate() {
   if (view === 'policy' && !bus.policy.length) {
     const r = await api('/policy');
     bus.policy = r.body.items || [];
+    bus.policyDisclaimer = r.body.disclaimer || bus.policyDisclaimer;
     render();
   }
   if (view === 'station' && !bus.stations.length) {

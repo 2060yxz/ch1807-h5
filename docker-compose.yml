@@ -1,0 +1,17 @@
+# 一条命令起服务：docker compose up
+# 说明：本仓库为 0 依赖 Node 应用，镜像内只用官方 node:20-alpine，不需要构建步骤。
+# 诚实声明：作者本机无 Docker，本文件未在 Docker 环境实测；Node 直跑路径（node server.mjs）已实测。
+services:
+  h5:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    command: ["node", "server.mjs"]
+    ports:
+      - "8787:8787"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8787/mock/v1/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5

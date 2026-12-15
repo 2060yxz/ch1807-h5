@@ -8,11 +8,11 @@ export const CONSENT_VERSION = 'privacy-v1.2';
 export const APPLY_FIELDS = [
   { key: 'name', label: '姓名', required: true },
   { key: 'phone', label: '手机号', required: true, pattern: /^1\d{10}$/ },
-  { key: 'city', label: '期望城市', required: true },
-  { key: 'vehicle', label: '交通工具', required: true, options: ['电动车', '自行车', '步行'] },
-  { key: 'experience', label: '跑单经验', required: true, options: ['无', '半年内', '半年以上'] },
-  { key: 'availability', label: '可跑时段', required: true, options: ['上午', '下午', '晚间', '全天'] },
-  { key: 'id_tail', label: '身份证后四位', required: true, pattern: /^\d{4}$/ },
+  { key: 'birth_ym', label: '出生年月（YYYY-MM）', required: true, pattern: /^\d{4}-(0[1-9]|1[0-2])$/ },
+  { key: 'area_text', label: '区域到街道', required: true },
+  { key: 'job_type', label: '全职 / 兼职', required: true, options: ['全职', '兼职'] },
+  { key: 'has_ebike', label: '有无电动车', required: true, options: ['有', '无'] },
+  { key: 'health_cert', label: '健康证状态', required: true, options: ['已有', '办理中', '没有'] },
 ];
 
 export function initialState() {

@@ -26,10 +26,11 @@ const stations = [
 ];
 
 const policy = [
-  { q: '跑单需要什么证', a: '需要年满 18 周岁、持有效身份证与健康证；车辆需符合当地电动车上路要求。' },
-  { q: '多久能开始跑单', a: '预约到站完成核验后，通常 1–2 个工作日内开通账号。' },
-  { q: '会不会收押金', a: '不收取押金。装备按需租赁，费用在到站时书面确认。' },
+  { q: '跑单需要什么证', a: '需要年满 18 周岁、持有效证件与健康证；车辆需符合当地电动车上路要求。', source: '《骑手准入规范 v3》第 2 条', source_at: '2026-11-20' },
+  { q: '多久能开始跑单', a: '预约到站完成核验后，通常 1–2 个工作日内开通账号。', source: '《站点作业手册 v5》第 4.1 节', source_at: '2026-12-01' },
+  { q: '会不会收押金', a: '不收取押金。装备按需租赁，费用在到站时书面确认。', source: '《骑手费用说明 v2》第 1 条', source_at: '2026-10-15' },
 ];
+const POLICY_DISCLAIMER = '以上为政策原文摘录，最终以站点与合同为准；AI 仅代为转述，不做录用判断。';
 
 const bookings = new Map();
 let seq = 1000;
@@ -54,7 +55,7 @@ async function api(req, res, url) {
   if (p === '/mock/v1/policy') {
     const q = (url.searchParams.get('q') || '').trim();
     const hit = q ? policy.filter((x) => x.q.includes(q) || x.a.includes(q)) : policy;
-    return json(res, 200, { ok: true, items: hit.map((x) => ({ question: x.q, answer: x.a })) });
+    return json(res, 200, { ok: true, disclaimer: POLICY_DISCLAIMER, items: hit.map((x) => ({ question: x.q, answer: x.a, source: x.source, source_at: x.source_at })) });
   }
   if (p === '/mock/v1/slots') {
     const st = stations.find((s) => s.id === url.searchParams.get('station'));
@@ -69,7 +70,7 @@ async function api(req, res, url) {
   }
   if (p === '/mock/v1/applications' && req.method === 'POST') {
     const b = await body(req);
-    const need = ['name', 'phone', 'city', 'vehicle', 'experience', 'availability', 'id_tail'];
+    const need = ['name', 'phone', 'birth_ym', 'area_text', 'job_type', 'has_ebike', 'health_cert'];
     const missing = need.filter((k) => !b[k]);
     if (missing.length) return json(res, 422, { ok: false, error: 'missing_fields', missing });
     if (!/^1\d{10}$/.test(b.phone)) return json(res, 422, { ok: false, error: 'bad_phone' });

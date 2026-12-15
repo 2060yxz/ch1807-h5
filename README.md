@@ -12,6 +12,15 @@ node server.mjs           # 需要 Node 20+，零依赖，不需要 npm install
 
 端口可用 `PORT=9000 node server.mjs` 改。
 
+需要容器形态时：
+
+```bash
+docker compose up      # 官方 node:20-alpine，只挂载源码、无构建步骤
+# 打开 http://127.0.0.1:8787
+```
+
+> 诚实声明：作者本机没有 Docker，`docker-compose.yml` 未在 Docker 环境实测；已实测的是上面的 `node server.mjs` 路径。
+
 ## 一条命令验收
 
 ```bash
@@ -30,6 +39,7 @@ index.html          页面外壳（AI 身份标识固定在 header，每屏可�
 app.js              交互与渲染
 app/state.mjs       状态机（浏览器与 node 共用，e2e 直接 import）
 styles.css          375 / 390 / 414 三档布局
+docker-compose.yml  容器形态启动（未在本机 Docker 实测）
 e2e/flow.mjs        验收脚本（node 直接跑）
 e2e/flow.spec.ts    Playwright 用例（交付阶段在 CI 里跑，本快照未执行）
 docs/               证据目录（截图、录屏落这里）
@@ -38,7 +48,8 @@ docs/               证据目录（截图、录屏落这里）
 ## 已完成 / 明确不含
 
 已完成：七步流程、AI 身份标识每屏可见、同意闸门与拒绝出口（拒绝即清空并退出）、
-7 项报名校验、政策问答（AI 应答可追溯）、站点余位拦截、预约与预约号、
+7 项报名校验（姓名、手机号、出生年月、区域到街道、全职/兼职、有无电动车、健康证状态；**不采集身份证号**）、
+政策问答（每条回答带出处与出处日期，页面底部有免责声明）、站点余位拦截、预约与预约号、
 断网后会话与进度不丢（版本化 localStorage）、个人信息四项自助。
 
 不含（后续任务或发单方负责）：真实岗位与政策数据、真实短信/风控、微信/支付宝小程序认证与上架、

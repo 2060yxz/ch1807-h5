@@ -48,7 +48,7 @@ check('存在有余位站点', st.body.items.some((x) => x.slots > 0));
 check('存在已满站点（前端需拦）', st.body.items.some((x) => x.slots === 0));
 
 const pol = await j('/mock/v1/policy');
-check('政策问答返回条目', pol.body.items?.length >= 3 && pol.body.items.every((x) => x.question && x.answer));
+check('政策问答返回条目且每条带出处、整页带免责声明', pol.body.items?.length >= 3 && pol.body.items.every((x) => x.question && x.answer && x.source) && !!pol.body.disclaimer);
 const polQ = await j('/mock/v1/policy?q=' + encodeURIComponent('押金'));
 check('政策问答按关键词过滤', polQ.body.items?.length === 1);
 
@@ -60,11 +60,11 @@ check('同意接口回回执且带版本', cOk.code === 200 && !!cOk.body.receip
 const appBad = await post('/mock/v1/applications', { name: '张三' });
 check('报名缺字段时 422 且列出缺项', appBad.code === 422 && appBad.body.missing?.length >= 6);
 const phoneBad = await post('/mock/v1/applications', {
-  name: '张三', phone: '123', city: '北京', vehicle: '电动车', experience: '无', availability: '全天', id_tail: '1234',
+  name: '张三', phone: '123', birth_ym: '1998-05', area_text: '朝阳区-望京街道', job_type: '全职', has_ebike: '有', health_cert: '已有',
 });
 check('手机号格式错时 422', phoneBad.code === 422 && phoneBad.body.error === 'bad_phone');
 const appOk = await post('/mock/v1/applications', {
-  name: '张三', phone: '13800138000', city: '北京', vehicle: '电动车', experience: '无', availability: '全天', id_tail: '1234',
+  name: '张三', phone: '13800138000', birth_ym: '1998-05', area_text: '朝阳区-望京街道', job_type: '全职', has_ebike: '有', health_cert: '已有',
 });
 check('7 项齐全时 201 并返回 application_id', appOk.code === 201 && !!appOk.body.application_id);
 
@@ -84,7 +84,7 @@ check('授权后闸门打开且记版本/时间', s.consent.granted && s.consent
 
 const badForm = { ...s.application, name: '张三', phone: '123' };
 check('手机号格式校验生效', validateApplication(badForm).ok === false && !!validateApplication(badForm).errors.phone);
-const good = { name: '张三', phone: '13800138000', city: '北京', vehicle: '电动车', experience: '无', availability: '全天', id_tail: '1234' };
+const good = { name: '张三', phone: '13800138000', birth_ym: '1998-05', area_text: '朝阳区-望京街道', job_type: '全职', has_ebike: '有', health_cert: '已有' };
 const set = setApplication(s, good);
 check('7 项合法时写入成功', set.ok === true && set.state.application.phone === '13800138000');
 s = chooseStation(set.state, 'st-01');
@@ -100,7 +100,7 @@ check('断网恢复：会话可序列化并原样还原', deserialize(raw).appli
 check('坏缓存不崩，回落到初始态', deserialize('{bad json').step === 0);
 
 const dumped = privacyExport(fin.state);
-check('隐私-导出：含导出时间与七项', dumped.includes('exported_at') && JSON.parse(dumped).data.application.id_tail === '1234');
+check('隐私-导出：含导出时间与七项', dumped.includes('exported_at') && JSON.parse(dumped).data.application.birth_ym === '1998-05');
 check('隐私-撤回：清空报名与授权', privacyWithdraw(fin.state).application.name === undefined && privacyWithdraw(fin.state).consent.granted === false);
 check('拒绝同意：清空一切并标记 declined', declineConsent(s).result.declined === true && declineConsent(s).application.name === undefined);
 

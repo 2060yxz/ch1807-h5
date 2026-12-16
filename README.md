@@ -25,11 +25,20 @@ docker compose up      # 官方 node:20-alpine，只挂载源码、无构建步�
 
 ```bash
 node e2e/flow.mjs
-# 本机实测：28 passed, 0 failed（2026-12-15，Node v20.19.2）
+# 本机实测：28 passed, 0 failed（2026-12-16 23:54 重跑，Node v20.19.2）
+# 原始输出：docs/evidence/e2e-output-2026-12-16.txt
 ```
 
 覆盖 mock 契约 v1（任务 1/3/5 的替身）、同意闸门、7 项校验、预约前置、断网恢复的序列化/反序列化、
 隐私四项（查看/更正/导出/撤回）。
+
+## 走查证据（375 / 390 / 414 与系统字体 150%）
+
+三档宽度、7 个步骤逐屏截整页，并量 `scrollWidth` / `clientWidth`：**21 组 + 字体 150% 的 9 组，全部 0 横向溢出**。
+明细与原值见 [`docs/evidence/widths-and-font-2026-12-16.md`](docs/evidence/widths-and-font-2026-12-16.md)，截图在 `docs/evidence/shots/`，
+生成脚本 `docs/evidence/shots1807.py`。
+
+同时逐屏核过 AI 身份标识：入口、同意、报名、政策、选站、预约、结果七屏都能看到「AI 助手」标识。
 
 ## 目录
 

@@ -36,9 +36,15 @@ jobs:
         run: |
           npm i -D @playwright/test
           npx playwright install --with-deps chromium
-      - name: 启动 H5 + mock
-        run: node server.mjs &
-      - name: 浏览器级用例（三宽度中的 390 档为主）
-        run: npx playwright test
+      - name: 浏览器级用例（启动 H5 + mock 后跑，含 390 档主链路与三宽度溢出检查）
+        run: |
+          node server.mjs &
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/ || true)
+            [ "$code" = "200" ] && break
+            sleep 1
+          done
+          echo "GET / -> $code"
+          npx playwright test
         env:
           BASE_URL: http://127.0.0.1:8787

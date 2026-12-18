@@ -1,0 +1,14 @@
+{
+  "name": "ch1807-h5",
+  "private": true,
+  "version": "1.0.0",
+  "description": "骑手招聘平台 · 任务 2/5 求职者端 H5（可运行骨架）",
+  "scripts": {
+    "start": "node server.mjs",
+    "e2e": "node e2e/flow.mjs",
+    "e2e:browser": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0"
+  }
+}

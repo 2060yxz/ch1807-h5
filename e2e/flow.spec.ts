@@ -1,5 +1,8 @@
-// Playwright 用例（交付阶段执行；本环境无 npm，尚未运行，仓库里不作"已全绿"声明）
-// 运行：npm i -D @playwright/test && npx playwright test
+// Playwright 浏览器级用例。
+// 运行：npm i -D @playwright/test && npx playwright install chromium && npx playwright test
+// CI：.github/workflows/ci.yml（playwright job）每次 push 跑一遍，结果见 Actions 页面。
+// 字段名与 app/state.mjs 的 APPLY_FIELDS 契约字段一致（name/phone/birth_ym/area_text/
+// job_type/has_ebike/health_cert）——2026-12-16 改版时用例没同步，CI 首跑即抓出。
 import { test, expect } from '@playwright/test';
 
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:8787';
@@ -28,11 +31,11 @@ test('完整报名链路到预约号', async ({ page }) => {
   await page.getByRole('button', { name: '同意并继续' }).click();
   await page.getByLabel('姓名').fill('张三');
   await page.getByLabel('手机号').fill('13800138000');
-  await page.getByLabel('期望城市').fill('北京');
-  await page.getByLabel('交通工具').selectOption('电动车');
-  await page.getByLabel('跑单经验').selectOption('无');
-  await page.getByLabel('可跑时段').selectOption('全天');
-  await page.getByLabel('身份证后四位').fill('1234');
+  await page.getByLabel('出生年月').fill('1998-05');
+  await page.getByLabel('区域到街道').fill('朝阳区-望京街道');
+  await page.getByLabel('全职 / 兼职').selectOption('全职');
+  await page.getByLabel('有无电动车').selectOption('有');
+  await page.getByLabel('健康证状态').selectOption('已有');
   await page.getByRole('button', { name: '保存并进入政策问答' }).click();
   await page.getByRole('button', { name: '下一步：选站点' }).click();
   await page.getByRole('button', { name: '选这里' }).first().click();

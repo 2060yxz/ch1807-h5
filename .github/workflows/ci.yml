@@ -1,0 +1,44 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 一条命令验收（投标正文承诺的 28 passed）
+        run: node e2e/flow.mjs
+      - name: 启动并做冒烟
+        run: |
+          node server.mjs &
+          for i in $(seq 1 20); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8787/ || true)
+            [ "$code" = "200" ] && break
+            sleep 1
+          done
+          echo "GET / -> $code"
+          [ "$code" = "200" ]
+
+  playwright:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: 安装 Playwright 与 Chromium
+        run: |
+          npm i -D @playwright/test
+          npx playwright install --with-deps chromium
+      - name: 启动 H5 + mock
+        run: node server.mjs &
+      - name: 浏览器级用例（三宽度中的 390 档为主）
+        run: npx playwright test
+        env:
+          BASE_URL: http://127.0.0.1:8787
